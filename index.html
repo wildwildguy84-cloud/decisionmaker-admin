@@ -794,7 +794,7 @@ function friendlyAuthError(e){
   var status = (e&&e.status)||0, msg = (e&&e.msg)||"";
   var low = String(msg).toLowerCase();
   if(status===429 || low.indexOf("rate")>=0 || low.indexOf("too many")>=0){
-    return "요청이 너무 잦습니다. 잠시(1분쯤) 뒤에 다시 시도해 주세요.";
+    return "메일 발송 한도에 걸렸습니다. Supabase 무료 메일은 한 시간에 몇 통만 보낼 수 있어요. 잠시 뒤에 다시 시도해 주세요.";
   }
   if(low.indexOf("expired")>=0 || low.indexOf("invalid")>=0 || status===403){
     return "코드가 맞지 않거나 만료됐습니다. 새 코드를 받아 다시 입력해 주세요.";
