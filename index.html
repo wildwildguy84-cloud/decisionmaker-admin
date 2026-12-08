@@ -286,6 +286,56 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
   .legend{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ══════ 작업일지 관리 ══════ */
+.modes{display:flex;gap:8px;margin:2px 0 16px;padding:5px;background:#f6e8d4;border:1px solid var(--line);border-radius:16px}
+.mode{
+  flex:1;font-family:var(--font);font-size:13px;font-weight:800;letter-spacing:-.2px;color:#8a6a44;
+  background:transparent;border:0;border-radius:12px;padding:11px 10px;cursor:pointer;transition:all .15s ease;white-space:nowrap
+}
+.mode[aria-selected=true]{background:var(--paper);color:var(--accent-deep);box-shadow:0 3px 10px rgba(150,105,55,.14)}
+.post-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 12px}
+.post-toolbar .note{font-size:11.5px;color:var(--muted);line-height:1.6}
+.editor{margin-bottom:16px}
+.editor h3{margin-bottom:14px}
+.fld{margin-bottom:14px}
+.fld > label{display:block;font-size:12px;font-weight:800;color:var(--ink-soft);margin-bottom:7px}
+.fld input[type=text],.fld textarea{
+  width:100%;font-family:var(--font);font-size:14.5px;color:var(--ink);line-height:1.7;
+  background:#fffdf9;border:1.5px solid var(--line);border-radius:13px;padding:12px 13px;outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease
+}
+.fld textarea{resize:vertical;min-height:220px;font-size:14px;line-height:1.85}
+.fld input[type=text]:focus,.fld textarea:focus{border-color:#d6a866;box-shadow:0 0 0 4px rgba(214,168,102,.16)}
+.fld input::placeholder,.fld textarea::placeholder{color:#c8b49a}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.cat-chip{
+  font-family:var(--font);font-size:12px;font-weight:800;color:#8a6a44;background:#fff8ee;
+  border:1.5px dashed var(--line);border-radius:999px;padding:7px 12px;cursor:pointer
+}
+.cat-chip[aria-pressed=true]{background:linear-gradient(180deg,#d99f52,#c98a3d);color:#fff;border-color:#c98a3d;border-style:solid}
+.cover-preview{position:relative;margin-top:10px;display:inline-block;max-width:100%}
+.cover-preview img{display:block;max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--line)}
+.cover-preview .rm{
+  position:absolute;top:7px;right:7px;font-family:var(--font);font-size:11.5px;font-weight:800;color:#fff;
+  background:rgba(60,40,20,.72);border:0;border-radius:999px;padding:6px 10px;cursor:pointer
+}
+.editor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;padding-top:14px;border-top:1px dashed var(--line)}
+.mk-help{font-size:11px;line-height:1.75;color:var(--muted);margin-top:7px}
+.plist{display:grid;gap:10px}
+.prow{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 15px;box-shadow:0 5px 16px rgba(150,105,55,.06)}
+.prow .p-top{display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap}
+.prow .p-title{font-size:14.5px;font-weight:800;letter-spacing:-.3px;line-height:1.45;flex:1 1 210px;min-width:0;word-break:break-word}
+.prow .p-title:hover{color:var(--accent-deep)}
+.prow .p-sum{font-size:12px;line-height:1.65;color:var(--ink-soft);margin-top:5px}
+.prow .p-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--muted);font-family:var(--mono)}
+.st{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 8px;border:1px solid}
+.st.live{background:#eaf5ee;border-color:#c6e2d2;color:#2f6f51}
+.st.draft{background:#fbf1e2;border-color:#f0e0c9;color:#a08663}
+.cat-badge{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 8px;background:#f3e5cf;color:#8a5b28;border:1px solid #e6d3b8}
+.p-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.del-confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px;background:#fdeee4;border:1px solid #f0cbb6;border-radius:11px;padding:10px 12px;font-size:12px;color:#a2502b}
+.btn.danger{background:linear-gradient(180deg,#d9705a,#c2543f);box-shadow:0 5px 14px rgba(180,70,50,.24)}
 </style>
 </head>
 <body>
@@ -365,10 +415,67 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
       <p><span id="helloMeta">불러오는 중…</span></p>
     </div>
 
-    <div id="dashBanner"></div>
-    <div class="tabs" id="tabs" role="tablist" aria-label="게임 선택"></div>
+    <div class="modes" role="tablist" aria-label="어드민 화면 선택">
+      <button type="button" class="mode" id="modeAnalysis" role="tab" aria-selected="true">📊 게임 분석</button>
+      <button type="button" class="mode" id="modePosts" role="tab" aria-selected="false">✍️ 작업일지 관리</button>
+    </div>
 
-    <div id="dashBody"></div>
+    <div id="paneAnalysis">
+      <div id="dashBanner"></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="게임 선택"></div>
+
+      <div id="dashBody"></div>
+    </div>
+
+    <div id="panePosts" class="hidden">
+      <div class="post-toolbar">
+        <button type="button" class="btn small" id="newPostBtn">✍️ 새 글 쓰기</button>
+        <span class="note">발행하면 <b>decisionmaker.kr/log.html</b>에 바로 올라갑니다.</span>
+      </div>
+
+      <div class="panel editor hidden" id="postEditor">
+        <h3 id="editorTitle">✍️ 새 글 <span class="sub" id="editorSub">임시저장 → 발행 순서로</span></h3>
+        <div class="fld">
+          <label for="pTitle">제목</label>
+          <input type="text" id="pTitle" placeholder="오늘의 제목">
+        </div>
+        <div class="fld">
+          <label for="pCategory">카테고리</label>
+          <div class="cats" id="catChips"></div>
+          <input type="text" id="pCategory" placeholder="위에서 고르거나 직접 입력 (예: 개발일지, 시행착오, 일상)">
+        </div>
+        <div class="fld">
+          <label for="pSummary">한 줄 요약</label>
+          <input type="text" id="pSummary" placeholder="목록에 함께 보일 한 줄">
+        </div>
+        <div class="fld">
+          <label for="pCoverInput">대표 이미지</label>
+          <input type="file" id="pCoverInput" accept="image/*">
+          <div class="cover-preview hidden" id="coverPreview">
+            <img id="coverImg" alt="대표 이미지 미리보기">
+            <button type="button" class="rm" id="coverRemove">✕ 제거</button>
+          </div>
+          <div class="mk-help" id="coverHelp">폰에서 사진을 고르면 자동 업로드됩니다. (5MB 이하 권장)</div>
+        </div>
+        <div class="fld">
+          <label for="pContent">본문</label>
+          <textarea id="pContent" rows="14" placeholder="오늘 만든 것, 막힌 곳, 해결한 방법…"></textarea>
+          <div class="mk-help">줄바꿈 그대로 보입니다. <b>## 소제목</b>, **굵게**, - 목록, &gt; 인용, `코드`, [링크](주소), ![이미지](주소)를 쓸 수 있어요.</div>
+        </div>
+        <div class="fld">
+          <label for="pSlug">주소(slug)</label>
+          <input type="text" id="pSlug" placeholder="비워두면 자동 생성 (예: 2026-12-09-first-log)">
+        </div>
+        <div class="msg" id="postMsg"></div>
+        <div class="editor-actions">
+          <button type="button" class="btn ghost" id="saveDraftBtn">💾 임시저장</button>
+          <button type="button" class="btn" id="publishBtn">🚀 발행하기</button>
+          <button type="button" class="btn ghost small" id="cancelEditBtn">닫기</button>
+        </div>
+      </div>
+
+      <div id="postList"></div>
+    </div>
 
     <div class="foot">
       <div class="links">
@@ -888,6 +995,8 @@ function bootDashboard(session){
   $("helloMeta").textContent = "불러오는 중…";
   $("dashBody").innerHTML = '<div class="card" style="text-align:center;padding:34px 18px;font-size:13px;color:#8a7455">📡 실시간 기록을 불러오는 중입니다…</div>';
   $("tabs").innerHTML = "";
+  postState.loaded = false; postState.items = []; postState.deleting = null;
+  setMode("analysis");
   refreshData(true);
 }
 
@@ -1250,6 +1359,353 @@ function bindBodyEvents(ds){
 }
 
 /* ─────────────────────────────────────────────────────────
+   화면: ✍️ 작업일지 관리 (public.posts)
+   ───────────────────────────────────────────────────────── */
+var postState = { items: [], loaded: false, loading: false, editingId: null,
+                  coverUrl: null, deleting: null, uploading: false, saving: false };
+var SUGGEST_CATS = ["개발일지", "시행착오", "일상"];
+
+function supaFetch(path, opts){
+  opts = opts || {};
+  return ensureFreshSession().then(function(s){
+    var h = {};
+    (opts.headers || null) && Object.keys(opts.headers).forEach(function(k){ h[k] = opts.headers[k]; });
+    h["apikey"] = SUPA_ANON;
+    h["Authorization"] = "Bearer " + s.access_token;
+    if(Object.prototype.hasOwnProperty.call(opts, "json")){
+      h["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(opts.json);
+    }
+    var url = path.charAt(0)==="/" ? (SUPA_URL + path) : (SUPA_URL + "/rest/v1/" + path);
+    return fetch(url, { method: opts.method || "GET", headers: h, body: opts.body }).then(function(res){
+      if(res.status===401 || res.status===403) throw new AuthError();
+      return res.text().then(function(t){
+        var body = null;
+        try { body = t ? JSON.parse(t) : null; } catch(e){ body = t; }
+        if(!res.ok){
+          var m = body && (body.message || body.msg || body.error_description || body.error) || ("HTTP "+res.status);
+          var err = new Error(m); err.status = res.status; err.body = body;
+          throw err;
+        }
+        return body;
+      });
+    });
+  });
+}
+
+function kstDateOnly(v){
+  if(!v) return "";
+  var d = new Date(v);
+  if(isNaN(d.getTime())) return "";
+  try{
+    return new Intl.DateTimeFormat("ko-KR", { timeZone:"Asia/Seoul", year:"numeric", month:"2-digit", day:"2-digit" })
+      .format(d).replace(/\.\s*$/, "").replace(/\.\s/g, ".");
+  }catch(e){
+    return d.getFullYear()+"."+pad(d.getMonth()+1)+"."+pad(d.getDate());
+  }
+}
+function postPublicURL(slug){
+  return "https://decisionmaker.kr/log.html?post=" + encodeURIComponent(slug||"");
+}
+function makeSlug(title){
+  var today = "";
+  try{
+    today = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Seoul", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
+  }catch(e){ var n = nowKST(); today = n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate()); }
+  var base = String(title||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,36);
+  var rnd = Math.random().toString(36).slice(2,6);
+  return today + "-" + (base ? base : rnd);
+}
+function flashPost(text, kind){
+  var box = $("postList");
+  if(!box) return;
+  var old = document.getElementById("postFlash");
+  if(old) old.parentNode.removeChild(old);
+  var div = document.createElement("div");
+  div.id = "postFlash";
+  div.className = "msg " + (kind||"info") + " show";
+  div.style.marginBottom = "12px";
+  div.textContent = text;
+  box.insertBefore(div, box.firstChild);
+}
+
+function setMode(mode){
+  var isPosts = mode === "posts";
+  $("paneAnalysis").classList.toggle("hidden", isPosts);
+  $("panePosts").classList.toggle("hidden", !isPosts);
+  $("modeAnalysis").setAttribute("aria-selected", String(!isPosts));
+  $("modePosts").setAttribute("aria-selected", String(isPosts));
+  if(isPosts) loadPosts();
+}
+
+function loadPosts(force){
+  if(postState.loading) return;
+  if(postState.loaded && !force){ renderPostList(); return; }
+  postState.loading = true;
+  $("postList").innerHTML = '<div class="card" style="text-align:center;padding:28px 18px;font-size:13px;color:#8a7455">📚 글 목록을 불러오는 중입니다…</div>';
+  supaFetch("posts?select=*&order=created_at.desc&limit=200")
+    .then(function(rows){
+      postState.items = Array.isArray(rows) ? rows : [];
+      postState.loaded = true;
+      renderPostList();
+      renderCatChips();
+    })
+    .catch(function(e){
+      if(e && e.name === "AuthError"){
+        clearSession(); state.session = null;
+        showMsg(els.sendMsg, "info", "로그인이 만료됐습니다. 다시 인증해 주세요.");
+        view("login"); els.stepCode.classList.remove("hidden"); els.code.value = "";
+        return;
+      }
+      $("postList").innerHTML = '<div class="banner">글 목록을 불러오지 못했습니다. '
+        + esc(e && e.message || "") + ' <button type="button" class="linkbtn" id="retryPosts">다시 시도</button></div>';
+      var r = $("retryPosts");
+      if(r) r.addEventListener("click", function(){ postState.loaded = false; loadPosts(true); });
+    })
+    .then(function(){ postState.loading = false; });
+}
+
+function renderCatChips(){
+  var box = $("catChips");
+  if(!box) return;
+  var seen = {}, list = [];
+  SUGGEST_CATS.concat(postState.items.map(function(p){ return (p.category||"").trim(); })).forEach(function(c){
+    if(!c || seen[c]) return;
+    seen[c] = 1; list.push(c);
+  });
+  var cur = ($("pCategory").value || "").trim();
+  box.innerHTML = list.slice(0, 8).map(function(c){
+    return '<button type="button" class="cat-chip" data-cat="' + esc(c) + '" aria-pressed="' + (cur===c) + '">' + esc(c) + "</button>";
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll(".cat-chip"), function(b){
+    b.addEventListener("click", function(){
+      $("pCategory").value = b.getAttribute("data-cat");
+      renderCatChips();
+    });
+  });
+}
+
+function renderPostList(){
+  var box = $("postList");
+  if(!box) return;
+  var list = postState.items;
+  if(!list.length){
+    box.innerHTML = '<div class="card empty"><div class="em">✍️</div>'
+      + '<h3>아직 쓴 글이 없습니다</h3>'
+      + '<p>「새 글 쓰기」를 눌러 첫 작업일지를 남겨 보세요.<br>발행하면 decisionmaker.kr/log.html에 바로 올라갑니다.</p></div>';
+    return;
+  }
+  var live = list.filter(function(p){ return p.published; }).length;
+  box.innerHTML = '<div class="section-head">✍️ 작업일지 <span class="tag">전체 ' + list.length + ' · 발행 ' + live + ' · 임시 ' + (list.length-live) + '</span></div>'
+    + '<div class="plist">' + list.map(function(p){
+      var isDel = postState.deleting === p.id;
+      return '<div class="prow" data-id="' + esc(p.id) + '">'
+        + '<div class="p-top">'
+        + '<a class="p-title" href="' + esc(isDel ? "#" : postPublicURL(p.slug)) + '"'
+        + (p.published ? ' target="_blank" rel="noopener"' : ' onclick="return false"') + '>' + esc(p.title) + '</a>'
+        + '<span class="st ' + (p.published ? 'live' : 'draft') + '">' + (p.published ? "발행" : "임시") + '</span>'
+        + '</div>'
+        + (p.summary ? '<div class="p-sum">' + esc(p.summary) + '</div>' : '')
+        + '<div class="p-meta"><span class="cat-badge">' + esc(p.category || "개발일지") + '</span>'
+        + '<span>' + esc(kstDateOnly(p.created_at)) + '</span>'
+        + '<span>' + esc(p.slug) + '</span></div>'
+        + (isDel
+            ? '<div class="del-confirm">이 글을 정말 삭제할까요? 되돌릴 수 없습니다.'
+              + ' <button type="button" class="btn danger small" data-act="del-yes">삭제</button>'
+              + ' <button type="button" class="btn ghost small" data-act="del-no">취소</button></div>'
+            : '<div class="p-actions">'
+              + '<button type="button" class="btn ghost small" data-act="edit">✏️ 수정</button>'
+              + (p.published ? '<a class="btn ghost small" href="' + esc(postPublicURL(p.slug)) + '" target="_blank" rel="noopener">🔗 공개 글 열기</a>' : '')
+              + '<button type="button" class="btn ghost small" data-act="del">🗑️ 삭제</button>'
+              + '</div>')
+        + '</div>';
+    }).join("") + '</div>';
+
+  Array.prototype.forEach.call(box.querySelectorAll(".prow"), function(row){
+    var id = row.getAttribute("data-id");
+    Array.prototype.forEach.call(row.querySelectorAll("[data-act]"), function(b){
+      b.addEventListener("click", function(ev){
+        var act = b.getAttribute("data-act");
+        var post = postState.items.filter(function(x){ return x.id === id; })[0];
+        if(act === "edit"){ ev.preventDefault(); openEditor(post); }
+        else if(act === "del"){ ev.preventDefault(); postState.deleting = id; renderPostList(); }
+        else if(act === "del-no"){ ev.preventDefault(); postState.deleting = null; renderPostList(); }
+        else if(act === "del-yes"){ ev.preventDefault(); doDeletePost(post, b); }
+      });
+    });
+  });
+}
+
+function doDeletePost(post, btn){
+  if(!post) return;
+  if(btn){ btn.disabled = true; btn.textContent = "삭제 중…"; }
+  supaFetch("posts?id=eq." + encodeURIComponent(post.id), { method:"DELETE" })
+    .then(function(){
+      postState.items = postState.items.filter(function(x){ return x.id !== post.id; });
+      postState.deleting = null;
+      if(postState.editingId === post.id) closeEditor();
+      renderPostList();
+      flashPost("🗑️ 「" + (post.title||"글") + "」을 삭제했습니다.", "ok");
+    })
+    .catch(function(e){
+      if(btn){ btn.disabled = false; btn.textContent = "삭제"; }
+      flashPost("삭제하지 못했습니다. " + (e && e.message || ""), "err");
+    });
+}
+
+function openEditor(post){
+  postState.editingId = post ? post.id : null;
+  postState.coverUrl = post && post.cover_url ? post.cover_url : null;
+  $("editorTitle").innerHTML = post
+    ? '✏️ 글 수정 <span class="sub">' + esc(post.published ? "발행됨" : "임시저장") + '</span>'
+    : '✍️ 새 글 <span class="sub" id="editorSub">임시저장 → 발행 순서로</span>';
+  $("pTitle").value = post ? (post.title||"") : "";
+  $("pCategory").value = post ? (post.category||"") : (postState.items[0] ? "" : "개발일지");
+  $("pSummary").value = post ? (post.summary||"") : "";
+  $("pContent").value = post ? (post.content||"") : "";
+  $("pSlug").value = post ? (post.slug||"") : "";
+  $("pCoverInput").value = "";
+  hideMsg($("postMsg"));
+  renderCatChips();
+  renderCover();
+  $("postEditor").classList.remove("hidden");
+  $("publishBtn").textContent = post && post.published ? "🚀 수정 발행" : "🚀 발행하기";
+  $("saveDraftBtn").textContent = post && post.published ? "📝 임시저장으로 되돌리기" : "💾 임시저장";
+  $("postEditor").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function closeEditor(){
+  postState.editingId = null;
+  postState.coverUrl = null;
+  postState.uploading = false;
+  $("postEditor").classList.add("hidden");
+  $("pCoverInput").value = "";
+  hideMsg($("postMsg"));
+}
+function renderCover(){
+  var wrap = $("coverPreview");
+  if(postState.coverUrl){
+    $("coverImg").src = postState.coverUrl;
+    wrap.classList.remove("hidden");
+  } else {
+    $("coverImg").removeAttribute("src");
+    wrap.classList.add("hidden");
+  }
+}
+
+function uploadCover(file){
+  return ensureFreshSession().then(function(s){
+    var ext = (String(file.name||"").split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    var path = "posts/" + Date.now() + "-" + Math.random().toString(36).slice(2,8) + "." + ext;
+    return fetch(SUPA_URL + "/storage/v1/object/blog-images/" + path, {
+      method: "POST",
+      headers: {
+        "apikey": SUPA_ANON,
+        "Authorization": "Bearer " + s.access_token,
+        "Content-Type": file.type || "image/jpeg",
+        "x-upsert": "true"
+      },
+      body: file
+    }).then(function(res){
+      if(res.status===401 || res.status===403) throw new AuthError();
+      if(!res.ok){
+        return res.text().then(function(t){ throw new Error("이미지 업로드 실패 ("+res.status+") " + String(t||"").slice(0,140)); });
+      }
+      return SUPA_URL + "/storage/v1/object/public/blog-images/" + path;
+    });
+  });
+}
+
+function savePost(publish){
+  if(postState.saving || postState.uploading) return;
+  var title = ($("pTitle").value || "").trim();
+  var content = ($("pContent").value || "").trim();
+  var category = ($("pCategory").value || "").trim() || "개발일지";
+  var summary = ($("pSummary").value || "").trim();
+  var slugInput = ($("pSlug").value || "").trim().replace(/\s+/g, "-");
+  if(!title){ showMsg($("postMsg"), "err", "제목을 입력해 주세요."); $("pTitle").focus(); return; }
+  if(!content){ showMsg($("postMsg"), "err", "본문을 입력해 주세요."); $("pContent").focus(); return; }
+
+  var payload = {
+    title: title, summary: summary, content: content, category: category,
+    cover_url: postState.coverUrl || null, published: !!publish
+  };
+  var isNew = !postState.editingId;
+  if(isNew) payload.slug = slugInput || makeSlug(title);
+  else if(slugInput) payload.slug = slugInput;
+
+  postState.saving = true;
+  var btns = [$("publishBtn"), $("saveDraftBtn")];
+  btns.forEach(function(b){ b.disabled = true; });
+  var act = $("publishBtn");
+  var actTxt = act.textContent;
+  act.textContent = publish ? "발행 중…" : "저장 중…";
+
+  var req = isNew
+    ? supaFetch("posts", { method:"POST", headers:{ "Prefer":"return=representation" }, json: payload })
+    : supaFetch("posts?id=eq." + encodeURIComponent(postState.editingId), { method:"PATCH", headers:{ "Prefer":"return=representation" }, json: payload });
+
+  req.then(function(rows){
+    var saved = Array.isArray(rows) ? rows[0] : null;
+    postState.loaded = false;
+    closeEditor();
+    return loadPosts(true).then(function(){
+      if(saved){
+        flashPost(publish
+          ? "🚀 「" + saved.title + "」 발행 완료 — decisionmaker.kr/log.html 에 올라갔습니다."
+          : "💾 「" + saved.title + "」 임시저장 완료. 발행하면 공개됩니다.", "ok");
+      }
+    });
+  }).catch(function(e){
+    if(e && e.name === "AuthError"){
+      clearSession(); state.session = null;
+      showMsg(els.sendMsg, "info", "로그인이 만료됐습니다. 다시 인증해 주세요.");
+      view("login"); els.stepCode.classList.remove("hidden"); els.code.value = "";
+      return;
+    }
+    var m = e && e.message || "저장하지 못했습니다.";
+    if(e && e.status === 409) m = "이미 쓰고 있는 주소(slug)입니다. 다른 주소로 바꿔 주세요.";
+    else if(e && e.status === 400) m += " (제목·본문·주소를 확인해 주세요)";
+    showMsg($("postMsg"), "err", "저장하지 못했습니다. " + m);
+  }).then(function(){
+    postState.saving = false;
+    btns.forEach(function(b){ b.disabled = false; });
+    act.textContent = actTxt;
+  });
+}
+
+function bindPostEvents(){
+  $("modeAnalysis").addEventListener("click", function(){ setMode("analysis"); });
+  $("modePosts").addEventListener("click", function(){ setMode("posts"); });
+  $("newPostBtn").addEventListener("click", function(){ openEditor(null); });
+  $("cancelEditBtn").addEventListener("click", closeEditor);
+  $("publishBtn").addEventListener("click", function(){ savePost(true); });
+  $("saveDraftBtn").addEventListener("click", function(){ savePost(false); });
+  $("pCategory").addEventListener("input", renderCatChips);
+  $("pCoverInput").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    if(!/^image\//.test(f.type || "")){ showMsg($("postMsg"), "err", "이미지 파일만 올릴 수 있습니다."); this.value = ""; return; }
+    if(f.size > 8 * 1024 * 1024){ showMsg($("postMsg"), "err", "8MB 이하 이미지를 올려 주세요."); this.value = ""; return; }
+    postState.uploading = true;
+    hideMsg($("postMsg"));
+    $("coverHelp").textContent = "⏳ 사진을 올리는 중입니다…";
+    uploadCover(f).then(function(url){
+      postState.coverUrl = url;
+      renderCover();
+      $("coverHelp").textContent = "첫 사진이 대표 이미지로 올라갔습니다. (저장하면 반영됩니다)";
+    }).catch(function(e){
+      $("coverHelp").textContent = "폰에서 사진을 고르면 자동 업로드됩니다. (5MB 이하 권장)";
+      showMsg($("postMsg"), "err", "이미지를 올리지 못했습니다. " + (e && e.message || ""));
+    }).then(function(){ postState.uploading = false; $("pCoverInput").value = ""; });
+  });
+  $("coverRemove").addEventListener("click", function(){
+    postState.coverUrl = null;
+    renderCover();
+    $("coverHelp").textContent = "대표 이미지를 지웠습니다. (저장하면 반영됩니다)";
+  });
+}
+
+/* ─────────────────────────────────────────────────────────
    시작: 저장된 세션 → 해시(magic link) → 로그인
    ───────────────────────────────────────────────────────── */
 function handleHashTokens(){
@@ -1292,6 +1748,7 @@ function boot(){
     var s = state.session;
     if(s && s.access_token) signOutRemote(s.access_token);
     clearSession(); state.session = null; state.rows = []; state.datasets = {};
+    postState.loaded = false; postState.items = []; postState.deleting = null; closeEditor();
     els.code.value = ""; els.stepCode.classList.add("hidden");
     hideMsg(els.sendMsg); hideMsg(els.codeMsg);
     $("emailInput").value = s && s.email ? s.email : OWNER_EMAIL;
@@ -1302,6 +1759,7 @@ function boot(){
     hideMsg(els.codeMsg); hideMsg(els.sendMsg);
     view("login");
   });
+  bindPostEvents();
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState==="visible" && state.session && !$("viewDash").classList.contains("hidden")){
       if(!state.lastLoaded || (Date.now()-state.lastLoaded.getTime())>60000) refreshData(false);
