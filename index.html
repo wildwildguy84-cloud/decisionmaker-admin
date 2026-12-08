@@ -442,7 +442,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
         <div class="fld">
           <label for="pCategory">카테고리</label>
           <div class="cats" id="catChips"></div>
-          <input type="text" id="pCategory" placeholder="위에서 고르거나 직접 입력 (예: 개발일지, 시행착오, 일상)">
+          <input type="text" id="pCategory" placeholder="위에서 고르거나 직접 입력 (예: About Me, 이커머스 스킬, 생각, 개발일지)">
         </div>
         <div class="fld">
           <label for="pSummary">한 줄 요약</label>
@@ -1363,7 +1363,7 @@ function bindBodyEvents(ds){
    ───────────────────────────────────────────────────────── */
 var postState = { items: [], loaded: false, loading: false, editingId: null,
                   coverUrl: null, deleting: null, uploading: false, saving: false };
-var SUGGEST_CATS = ["개발일지", "시행착오", "일상"];
+var SUGGEST_CATS = ["About Me", "이커머스 스킬", "생각", "개발일지"];
 
 function supaFetch(path, opts){
   opts = opts || {};
