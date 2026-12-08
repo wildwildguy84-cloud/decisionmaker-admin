@@ -455,7 +455,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
             <img id="coverImg" alt="대표 이미지 미리보기">
             <button type="button" class="rm" id="coverRemove">✕ 제거</button>
           </div>
-          <div class="mk-help" id="coverHelp">폰에서 사진을 고르면 자동 업로드됩니다. (5MB 이하 권장)</div>
+          <div class="mk-help" id="coverHelp">폰에서 사진을 고르면 자동 업로드됩니다. (8MB 이하)</div>
         </div>
         <div class="fld">
           <label for="pContent">본문</label>
@@ -1443,7 +1443,7 @@ function loadPosts(force){
   if(postState.loaded && !force){ renderPostList(); return; }
   postState.loading = true;
   $("postList").innerHTML = '<div class="card" style="text-align:center;padding:28px 18px;font-size:13px;color:#8a7455">📚 글 목록을 불러오는 중입니다…</div>';
-  supaFetch("posts?select=*&order=created_at.desc&limit=200")
+  return supaFetch("posts?select=*&order=created_at.desc&limit=200")
     .then(function(rows){
       postState.items = Array.isArray(rows) ? rows : [];
       postState.loaded = true;
@@ -1694,7 +1694,7 @@ function bindPostEvents(){
       renderCover();
       $("coverHelp").textContent = "첫 사진이 대표 이미지로 올라갔습니다. (저장하면 반영됩니다)";
     }).catch(function(e){
-      $("coverHelp").textContent = "폰에서 사진을 고르면 자동 업로드됩니다. (5MB 이하 권장)";
+      $("coverHelp").textContent = "폰에서 사진을 고르면 자동 업로드됩니다. (8MB 이하)";
       showMsg($("postMsg"), "err", "이미지를 올리지 못했습니다. " + (e && e.message || ""));
     }).then(function(){ postState.uploading = false; $("pCoverInput").value = ""; });
   });
