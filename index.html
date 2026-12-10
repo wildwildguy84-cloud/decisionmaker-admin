@@ -39,6 +39,27 @@ body{
   font-size:11.5px;font-weight:700;color:var(--accent-deep);background:#fff8ee;
   border:1px solid var(--line);border-radius:999px;padding:7px 11px;white-space:nowrap
 }
+/* ── 메인 복귀 버튼 (로그인 전·후 공통) ── */
+.home-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-family:var(--font);font-size:12.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;
+  text-decoration:none;color:#3a2f16;background:linear-gradient(180deg,#ffe08f,#f2c454);
+  border:1px solid #e0b352;border-radius:999px;padding:8px 13px;
+  box-shadow:0 3px 10px rgba(180,120,50,.18);transition:filter .15s ease,transform .15s ease
+}
+.home-link:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.home-link.ghost{
+  color:#8a5b28;background:#fff8ee;border-color:var(--line);box-shadow:none;font-weight:700
+}
+.home-link.ghost:hover{background:#fdf0dc;border-color:#d6ac78;transform:none}
+.top-left{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+@media(max-width:430px){
+  .home-link{padding:7px 11px;font-size:12px}
+  #viewLogin .pill{display:none}
+  /* 대시보드: 좁은 화면에서는 아이콘만 (aria-label·title 로 뜻은 유지) */
+  #viewDash .home-link .lbl{display:none}
+  #viewDash .home-link{padding:8px 11px}
+}
 .card{
   background:var(--paper);border:1px solid var(--line);border-radius:22px;
   box-shadow:0 8px 24px rgba(150,105,55,.08);padding:22px 20px
@@ -348,7 +369,10 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
         <span class="mark" aria-hidden="true">✦</span>
         <span>디시전메이커<small>admin.decisionmaker.kr</small></span>
       </div>
-      <span class="pill">🔒 사장님 전용</span>
+      <div class="top-right">
+        <a class="home-link" href="https://decisionmaker.kr/">🏠 메인으로</a>
+        <span class="pill">🔒 사장님 전용</span>
+      </div>
     </header>
 
     <div class="card login-card">
@@ -404,6 +428,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
         <span>디시전메이커 어드민<small>설문게임 분석 리포트</small></span>
       </div>
       <div class="top-right">
+        <a class="home-link ghost" href="https://decisionmaker.kr/log.html" title="작업일지" aria-label="작업일지">✍️ <span class="lbl">작업일지</span></a>
+        <a class="home-link" href="https://decisionmaker.kr/" title="decisionmaker.kr 메인으로" aria-label="decisionmaker.kr 메인으로">🏠 <span class="lbl">메인으로</span></a>
         <span class="live"><span class="dot" aria-hidden="true"></span><span id="liveTxt">실시간</span></span>
         <button type="button" class="btn ghost small" id="refreshBtn">🔄 새로고침</button>
         <button type="button" class="btn ghost small" id="logoutBtn">로그아웃</button>
@@ -494,6 +520,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
         <span class="mark" aria-hidden="true">✦</span>
         <span>디시전메이커<small>admin.decisionmaker.kr</small></span>
       </div>
+      <a class="home-link" href="https://decisionmaker.kr/">🏠 메인으로</a>
     </header>
     <div class="card login-card">
       <div class="kicker">ACCESS DENIED</div>
