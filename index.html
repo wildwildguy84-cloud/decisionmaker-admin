@@ -357,6 +357,28 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
 .p-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
 .del-confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px;background:#fdeee4;border:1px solid #f0cbb6;border-radius:11px;padding:10px 12px;font-size:12px;color:#a2502b}
 .btn.danger{background:linear-gradient(180deg,#d9705a,#c2543f);box-shadow:0 5px 14px rgba(180,70,50,.24)}
+
+/* ── 📈 사이트 트래픽 ── */
+.site-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 12px}
+.site-bar .note{font-size:11.5px;color:var(--muted);line-height:1.6;flex:1 1 220px;min-width:0}
+.stat-head,.stat-row{display:grid;grid-template-columns:1fr 54px 60px;gap:8px;align-items:center}
+.stat-head{font-size:10.5px;font-weight:800;color:var(--muted);padding:0 0 6px;border-bottom:1px solid var(--line)}
+.stat-head span:not(:first-child){text-align:right}
+.stat-row{padding:8px 0;border-bottom:1px dashed #f0e2cd}
+.stat-row:last-child{border-bottom:0;padding-bottom:0}
+.stat-row .nm{min-width:0}
+.stat-row .nm b{display:block;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-row .nm span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.stat-row .v{font-family:var(--mono);font-size:12px;font-weight:800;color:#8a6a44;text-align:right;white-space:nowrap}
+.stat-row .v.hot{color:var(--accent-deep)}
+.stat-row .bar{height:5px;border-radius:3px;background:#f4e7d3;overflow:hidden;margin-top:5px}
+.stat-row .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#e6c193,#c98a3d)}
+.day-row{display:grid;grid-template-columns:42px 1fr 46px;gap:8px;align-items:center;font-size:11.5px;padding:4px 0}
+.day-row .d{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.day-row .bar{height:8px;border-radius:4px;background:#f4e7d3;overflow:hidden}
+.day-row .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#e6c193,#c98a3d)}
+.day-row .v{font-family:var(--mono);font-size:11px;font-weight:800;color:#8a6a44;text-align:right}
+.panel .empty-line{padding:14px 2px;font-size:12px;color:var(--muted);line-height:1.7}
 </style>
 </head>
 <body>
@@ -444,6 +466,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
     <div class="modes" role="tablist" aria-label="어드민 화면 선택">
       <button type="button" class="mode" id="modeAnalysis" role="tab" aria-selected="true">📊 게임 분석</button>
       <button type="button" class="mode" id="modePosts" role="tab" aria-selected="false">✍️ 작업일지 관리</button>
+      <button type="button" class="mode" id="modeSite" role="tab" aria-selected="false">📈 사이트 트래픽</button>
     </div>
 
     <div id="paneAnalysis">
@@ -451,6 +474,14 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
       <div class="tabs" id="tabs" role="tablist" aria-label="게임 선택"></div>
 
       <div id="dashBody"></div>
+    </div>
+
+    <div id="paneSite" class="hidden">
+      <div class="site-bar">
+        <span class="note">decisionmaker.kr 의 <b>페이지뷰·버튼 클릭</b>을 익명으로 쌓은 기록입니다. (<code style="font-family:var(--mono);font-size:10.5px">site-track.js</code> → <code style="font-family:var(--mono);font-size:10.5px">game_events</code>)</span>
+        <button type="button" class="btn ghost small" id="siteRefreshBtn">🔄 새로고침</button>
+      </div>
+      <div id="siteBody"></div>
     </div>
 
     <div id="panePosts" class="hidden">
@@ -694,8 +725,15 @@ function storeAuth(payload){
 
 /* ── 데이터 조회 (RLS: 사장님 이메일만 SELECT) ─────────── */
 function AuthError(){ this.name="AuthError"; }
-function queryPage(token, offset){
+/* 게임 분석에는 사이트 트래픽(site_view·site_click)을 섞지 않는다 */
+var SITE_VIEW_ID = "site_view", SITE_CLICK_ID = "site_click";
+var GAME_FILTER = "&game_id=not.in.(" + SITE_VIEW_ID + "," + SITE_CLICK_ID + ")";
+var SITE_FILTER = "&game_id=in.(" + SITE_VIEW_ID + "," + SITE_CLICK_ID + ")";
+var MAX_SITE_ROWS = 12000;
+
+function queryPage(token, offset, filter){
   var url = SUPA_URL+"/rest/v1/game_events?select=*"
+          + (filter || "")
           + "&order=created_at.desc,id.desc&limit="+PAGE_LIMIT+"&offset="+offset;
   return fetch(url, {
     headers:{ "apikey": SUPA_ANON, "Authorization":"Bearer "+token, "Accept":"application/json" }
@@ -707,18 +745,21 @@ function queryPage(token, offset){
     return res.json();
   });
 }
-function loadEvents(token){
+function pagedLoad(token, filter, maxRows){
   var rows = [];
+  var cap = maxRows || MAX_ROWS;
   function step(offset){
-    return queryPage(token, offset).then(function(batch){
+    return queryPage(token, offset, filter).then(function(batch){
       if(!Array.isArray(batch)) throw new Error("예상하지 못한 응답 형식입니다.");
       rows = rows.concat(batch);
-      if(batch.length < PAGE_LIMIT || rows.length >= MAX_ROWS) return rows;
+      if(batch.length < PAGE_LIMIT || rows.length >= cap) return rows;
       return step(offset + PAGE_LIMIT);
     });
   }
   return step(0);
 }
+function loadEvents(token){ return pagedLoad(token, GAME_FILTER, MAX_ROWS); }
+function loadSiteEvents(token){ return pagedLoad(token, SITE_FILTER, MAX_SITE_ROWS); }
 
 /* ─────────────────────────────────────────────────────────
    집계 (미니앱 aggregate.py 와 같은 정의)
@@ -1457,12 +1498,15 @@ function flashPost(text, kind){
 }
 
 function setMode(mode){
-  var isPosts = mode === "posts";
-  $("paneAnalysis").classList.toggle("hidden", isPosts);
-  $("panePosts").classList.toggle("hidden", !isPosts);
-  $("modeAnalysis").setAttribute("aria-selected", String(!isPosts));
-  $("modePosts").setAttribute("aria-selected", String(isPosts));
-  if(isPosts) loadPosts();
+  if(mode !== "analysis" && mode !== "posts" && mode !== "site") mode = "analysis";
+  $("paneAnalysis").classList.toggle("hidden", mode !== "analysis");
+  $("panePosts").classList.toggle("hidden", mode !== "posts");
+  $("paneSite").classList.toggle("hidden", mode !== "site");
+  $("modeAnalysis").setAttribute("aria-selected", String(mode === "analysis"));
+  $("modePosts").setAttribute("aria-selected", String(mode === "posts"));
+  $("modeSite").setAttribute("aria-selected", String(mode === "site"));
+  if(mode === "posts") loadPosts();
+  if(mode === "site") loadSite(false);
 }
 
 function loadPosts(force){
@@ -1703,6 +1747,8 @@ function savePost(publish){
 function bindPostEvents(){
   $("modeAnalysis").addEventListener("click", function(){ setMode("analysis"); });
   $("modePosts").addEventListener("click", function(){ setMode("posts"); });
+  $("modeSite").addEventListener("click", function(){ setMode("site"); });
+  $("siteRefreshBtn").addEventListener("click", function(){ loadSite(true); });
   $("newPostBtn").addEventListener("click", function(){ openEditor(null); });
   $("cancelEditBtn").addEventListener("click", closeEditor);
   $("publishBtn").addEventListener("click", function(){ savePost(true); });
@@ -1730,6 +1776,247 @@ function bindPostEvents(){
     renderCover();
     $("coverHelp").textContent = "대표 이미지를 지웠습니다. (저장하면 반영됩니다)";
   });
+}
+
+/* ─────────────────────────────────────────────────────────
+   화면: 📈 사이트 트래픽 (site-track.js → public.game_events)
+   game_id = site_view( 페이지뷰 ) / site_click( 클릭 )
+   ───────────────────────────────────────────────────────── */
+var siteState = { rows: [], posts: [], loaded: false, loading: false, loadedAt: null, error: null };
+
+var SITE_PAGE_LABEL = {
+  home: "홈 ( / )", apps: "Apps & Games", log: "작업일지 목록", log_post: "작업일지 글",
+  about: "About", faq: "FAQ", privacy: "개인정보처리방침", terms: "이용약관", other: "기타 페이지"
+};
+function sitePageLabel(key){
+  key = tx(key);
+  return SITE_PAGE_LABEL[key] || key || "기타";
+}
+function ymdKST(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+
+function loadSite(force){
+  if(siteState.loading) return Promise.resolve();
+  if(siteState.loaded && !force){ renderSite(); return Promise.resolve(); }
+  siteState.loading = true; siteState.error = null;
+  var body = $("siteBody");
+  if(body) body.innerHTML = '<div class="card" style="text-align:center;padding:28px 18px;font-size:13px;color:#8a7455">📈 트래픽 기록을 불러오는 중입니다…</div>';
+  return ensureFreshSession().then(function(s){
+    return Promise.all([
+      loadSiteEvents(s.access_token),
+      supaFetch("posts?select=id,slug,title,category,published,created_at&order=created_at.desc&limit=200")
+    ]);
+  }).then(function(res){
+    siteState.rows = Array.isArray(res[0]) ? res[0] : [];
+    siteState.posts = Array.isArray(res[1]) ? res[1] : [];
+    siteState.loaded = true; siteState.loading = false; siteState.loadedAt = new Date();
+    renderSite();
+  }).catch(function(e){
+    siteState.loading = false;
+    if(e && e.name === "AuthError"){
+      clearSession(); state.session = null;
+      showMsg(els.sendMsg, "info", "로그인이 만료됐습니다. 다시 인증해 주세요.");
+      view("login"); els.stepCode.classList.remove("hidden"); els.code.value = "";
+      return;
+    }
+    siteState.error = (e && e.message) ? e.message : "알 수 없는 오류";
+    renderSite();
+  });
+}
+
+function siteSort(a, b){ return (b.today - a.today) || (b.all - a.all); }
+
+function buildSite(){
+  var now = nowKST();
+  var todayK = ymdKST(now), yestK = ymdKST(new Date(now.getTime() - 86400000));
+  var out = {
+    pages: {}, posts: {}, clicks: {}, daily: {},
+    pv: { today:0, all:0, yest:0 },
+    clicksCount: { today:0, all:0 },
+    postViews: { today:0, all:0 },
+    visitors: { today:{}, all:{} },
+    lastAt: null
+  };
+  for(var i=6;i>=0;i--){
+    var d = new Date(now.getTime() - i*86400000);
+    out.daily[ymdKST(d)] = { pv:0, clicks:0, label:(d.getMonth()+1)+"/"+d.getDate() };
+  }
+  siteState.rows.forEach(function(r){
+    var gid = tx(r.game_id), et = tx(r.event_type).toLowerCase();
+    var meta = (r.meta && typeof r.meta === "object") ? r.meta : {};
+    var ts = parseTs(r.created_at);
+    var dk = ts ? ymdKST(ts) : "";
+    var isToday = dk === todayK, isYest = dk === yestK;
+    var sid = tx(r.session_id) || "-";
+    if(ts && (!out.lastAt || ts > out.lastAt)) out.lastAt = ts;
+
+    if(gid === SITE_VIEW_ID && et !== "click"){
+      var page = tx(r.result_key) || tx(meta.page) || "other";
+      if(!out.pages[page]) out.pages[page] = { key:page, today:0, all:0, yest:0 };
+      out.pages[page].all++;
+      if(isToday) out.pages[page].today++;
+      if(isYest) out.pages[page].yest++;
+      out.pv.all++; if(isToday) out.pv.today++; if(isYest) out.pv.yest++;
+      out.visitors.all[sid] = 1; if(isToday) out.visitors.today[sid] = 1;
+      if(out.daily[dk]) out.daily[dk].pv++;
+
+      var slug = tx(r.question_id) || tx(meta.slug);
+      if(page === "log_post" || slug){
+        var skey = slug || "(슬러그 없음)";
+        if(!out.posts[skey]) out.posts[skey] = { slug:skey, title:"", today:0, all:0 };
+        out.posts[skey].all++;
+        if(isToday) out.posts[skey].today++;
+        out.postViews.all++; if(isToday) out.postViews.today++;
+        if(!out.posts[skey].title){
+          var t = tx(r.question_text);
+          out.posts[skey].title = t ? t.replace(/\s*[|｜].*$/, "") : "";
+        }
+      }
+    } else if(gid === SITE_CLICK_ID || et === "click"){
+      var dest = tx(r.result_key) || tx(meta.href) || "(대상 없음)";
+      var label = tx(r.question_text) || tx(meta.label) || dest;
+      var ckey = label + "\u0000" + dest;
+      if(!out.clicks[ckey]) out.clicks[ckey] = {
+        label:label, dest:dest, page: tx(meta.page) || tx(r.question_id), sec: tx(meta.sec),
+        today:0, all:0
+      };
+      out.clicks[ckey].all++;
+      if(isToday) out.clicks[ckey].today++;
+      out.clicksCount.all++; if(isToday) out.clicksCount.today++;
+      if(out.daily[dk]) out.daily[dk].clicks++;
+    }
+  });
+  // 글 제목은 posts 표(정확한 제목)를 우선한다
+  siteState.posts.forEach(function(p){
+    var s = tx(p.slug);
+    if(s && out.posts[s] && p.title) out.posts[s].title = p.title;
+  });
+  return out;
+}
+
+function statHeadHTML(){
+  return '<div class="stat-head"><span>이름</span><span>오늘</span><span>전체</span></div>';
+}
+function statRowHTML(title, sub, today, all, barPct){
+  return '<div class="stat-row"><div class="nm"><b>'+esc(title)+'</b>'
+    + (sub ? '<span>'+esc(sub)+'</span>' : '')
+    + (barPct!=null ? '<div class="bar"><i style="width:'+Math.max(2, Math.min(100, Math.round(barPct*100)))+'%"></i></div>' : '')
+    + '</div><div class="v'+(today>0?' hot':'')+'">'+num(today)+'</div>'
+    + '<div class="v">'+num(all)+'</div></div>';
+}
+function dayChartHTML(daily){
+  var keys = Object.keys(daily).sort();
+  var max = 1;
+  keys.forEach(function(k){ if(daily[k].pv > max) max = daily[k].pv; });
+  return keys.map(function(k){
+    var d = daily[k];
+    var w = Math.round(d.pv * 100 / max);
+    return '<div class="day-row"><span class="d">'+esc(d.label)+'</span>'
+      + '<span class="bar"><i style="width:'+(d.pv>0?Math.max(2,w):0)+'%"></i></span>'
+      + '<span class="v">'+num(d.pv)+'</span></div>';
+  }).join("") + '<div class="hint">막대는 날마다 페이지뷰 수입니다. 회색 빈칸은 기록이 없는 날입니다.</div>';
+}
+
+function siteEmptyHTML(){
+  return '<div class="card empty"><div class="em">📈</div>'
+    + '<h3>아직 쌓인 트래픽 기록이 없습니다</h3>'
+    + '<p>누군가 decisionmaker.kr 을 열면 그 순간부터 페이지뷰과 클릭이 쌓입니다.<br>'
+    + '지금 <b>decisionmaker.kr</b> 을 직접 열어 보면 30초 안에 여기에 나타납니다.</p>'
+    + '<div class="steps">1. 페이지를 열면 <b>페이지뷰</b> 1건<br>2. 매뉴·버튼·앱 링크를 누르면 <b>클릭</b> 1건<br>3. 작업일지 글을 열면 글로 따로 집계</div>'
+    + '<button type="button" class="btn ghost small" id="siteEmptyRefresh" style="margin-top:16px">🔄 지금 확인</button></div>';
+}
+
+function renderSite(){
+  var body = $("siteBody");
+  if(!body) return;
+
+  if(siteState.error){
+    body.innerHTML = '<div class="banner">트래픽 기록을 불러오지 못했습니다. '+esc(siteState.error)
+      + ' <button type="button" class="linkbtn" id="siteRetry">다시 시도</button></div>';
+    var rb = $("siteRetry"); if(rb) rb.addEventListener("click", function(){ loadSite(true); });
+    return;
+  }
+  if(!siteState.rows.length){
+    body.innerHTML = siteEmptyHTML();
+    var eb = $("siteEmptyRefresh"); if(eb) eb.addEventListener("click", function(){ loadSite(true); });
+    return;
+  }
+
+  var ds = buildSite();
+  var vToday = Object.keys(ds.visitors.today).length, vAll = Object.keys(ds.visitors.all).length;
+  var h = [];
+
+  // KPI
+  h.push('<div class="section"><div class="grid kpis">');
+  h.push(kpiHTML("오늘 페이지뷰", "📄", num(ds.pv.today), "회",
+      "어제 "+num(ds.pv.yest)+"회 · 전체 "+num(ds.pv.all)+"회", null));
+  h.push(kpiHTML("오늘 방문", "👣", num(vToday), "명",
+      "전체 "+num(vAll)+"명 · 탭 세션 기준", null));
+  h.push(kpiHTML("오늘 글 조회", "✍️", num(ds.postViews.today), "회",
+      "전체 "+num(ds.postViews.all)+"회", null));
+  h.push(kpiHTML("오늘 클릭", "🖱️", num(ds.clicksCount.today), "회",
+      "전체 "+num(ds.clicksCount.all)+"회", null));
+  h.push('</div></div>');
+
+  // 페이지별 조회 + 최근 7일
+  var pageList = Object.keys(ds.pages).map(function(k){ return ds.pages[k]; }).sort(siteSort);
+  h.push('<div class="section"><div class="grid two">');
+  h.push('<div class="panel"><h3>📄 페이지별 조회 <span class="sub">'+pageList.length+'개 화면</span></h3>');
+  if(pageList.length){
+    var maxP = Math.max(1, pageList[0].all);
+    h.push(statHeadHTML());
+    pageList.slice(0,12).forEach(function(p){
+      h.push(statRowHTML(sitePageLabel(p.key), p.key==="log_post" ? "글 상세 포함" : null,
+        p.today, p.all, p.all/maxP));
+    });
+  } else {
+    h.push('<div class="empty-line">아직 페이지뷰 기록이 없습니다.</div>');
+  }
+  h.push('</div>');
+
+  h.push('<div class="panel"><h3>📅 최근 7일 <span class="sub">페이지뷰</span></h3>');
+  h.push(dayChartHTML(ds.daily));
+  h.push('</div>');
+  h.push('</div></div>');
+
+  // 작업일지 글별 조회수
+  var postList = Object.keys(ds.posts).map(function(k){ return ds.posts[k]; }).sort(siteSort);
+  h.push('<div class="section"><div class="section-head">✍️ 작업일지 글별 조회수 <span class="tag">'+postList.length+'편</span></div>');
+  h.push('<div class="panel">');
+  if(postList.length){
+    var maxPost = Math.max(1, postList[0].all);
+    h.push(statHeadHTML());
+    postList.slice(0,20).forEach(function(p){
+      h.push(statRowHTML(p.title || p.slug, "/log.html?post="+p.slug, p.today, p.all, p.all/maxPost));
+    });
+    if(postList.length > 20) h.push('<div class="hint">상위 20편만 보입니다.</div>');
+  } else {
+    h.push('<div class="empty-line">아직 글 조회 기록이 없습니다. 작업일지 글을 열면 글로 집계됩니다.</div>');
+  }
+  h.push('</div></div>');
+
+  // 클릭 순위
+  var clickList = Object.keys(ds.clicks).map(function(k){ return ds.clicks[k]; }).sort(siteSort);
+  h.push('<div class="section"><div class="section-head">🖱️ 많이 누른 링크·버튼 <span class="tag">'+clickList.length+'종</span></div>');
+  h.push('<div class="panel">');
+  if(clickList.length){
+    var maxC = Math.max(1, clickList[0].all);
+    h.push(statHeadHTML());
+    clickList.slice(0,15).forEach(function(c){
+      var sub = c.dest + (c.page ? " · " + sitePageLabel(c.page) : "") + (c.sec ? " · " + c.sec : "");
+      h.push(statRowHTML(c.label, sub, c.today, c.all, c.all/maxC));
+    });
+    if(clickList.length > 15) h.push('<div class="hint">상위 15개만 보입니다.</div>');
+  } else {
+    h.push('<div class="empty-line">아직 클릭 기록이 없습니다.</div>');
+  }
+  h.push('</div></div>');
+
+  h.push('<p class="hint" style="margin-top:14px;text-align:right">'
+    + '출처 <code style="font-family:var(--mono);font-size:10.5px">public.game_events</code> · '
+    + '익명 기록(봇·미리보기 제외) · '
+    + (siteState.loadedAt ? "불러온 시각 "+esc(fmtClock(siteState.loadedAt)) : "") + '</p>');
+
+  body.innerHTML = h.join("");
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -1770,12 +2057,18 @@ function boot(){
     els.code.value = "";
     els.email.focus();
   });
-  $("refreshBtn").addEventListener("click", function(){ refreshData(false); });
+  $("refreshBtn").addEventListener("click", function(){
+    siteState.loaded = false;
+    if(!$("paneSite").classList.contains("hidden")) loadSite(true);
+    refreshData(false);
+  });
   $("logoutBtn").addEventListener("click", function(){
     var s = state.session;
     if(s && s.access_token) signOutRemote(s.access_token);
     clearSession(); state.session = null; state.rows = []; state.datasets = {};
     postState.loaded = false; postState.items = []; postState.deleting = null; closeEditor();
+    siteState.loaded = false; siteState.loading = false; siteState.rows = [];
+    siteState.posts = []; siteState.error = null; siteState.loadedAt = null;
     els.code.value = ""; els.stepCode.classList.add("hidden");
     hideMsg(els.sendMsg); hideMsg(els.codeMsg);
     $("emailInput").value = s && s.email ? s.email : OWNER_EMAIL;
