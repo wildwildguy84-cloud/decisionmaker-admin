@@ -2002,8 +2002,11 @@ function renderSite(){
     var maxC = Math.max(1, clickList[0].all);
     h.push(statHeadHTML());
     clickList.slice(0,15).forEach(function(c){
-      var sub = c.dest + (c.page ? " · " + sitePageLabel(c.page) : "") + (c.sec ? " · " + c.sec : "");
-      h.push(statRowHTML(c.label, sub, c.today, c.all, c.all/maxC));
+      var bits = [];
+      if(c.dest && c.dest.indexOf("#버튼:") !== 0) bits.push(c.dest);
+      if(c.page) bits.push(sitePageLabel(c.page));
+      if(c.sec) bits.push(c.sec);
+      h.push(statRowHTML(c.label, bits.join(" · ") || "버튼", c.today, c.all, c.all/maxC));
     });
     if(clickList.length > 15) h.push('<div class="hint">상위 15개만 보입니다.</div>');
   } else {
